@@ -342,6 +342,16 @@
 </style>
 </head>
 <body>
+<div id="svgate" style="position:fixed;inset:0;z-index:999999;background:#04070d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:monospace;color:#7dd3fc">
+<div style="letter-spacing:.25em;font-size:.8rem;opacity:.8">SYNAPSE // PREVIEW</div>
+<input id="svu" placeholder="username" autocomplete="off" style="padding:.6rem 1rem;width:220px;text-align:center;background:#0a121e;border:1px solid rgba(56,182,255,.3);border-radius:6px;color:#e8f4ff;outline:none">
+<input id="svp" type="password" placeholder="password" style="padding:.6rem 1rem;width:220px;text-align:center;background:#0a121e;border:1px solid rgba(56,182,255,.3);border-radius:6px;color:#e8f4ff;outline:none">
+<button id="svb" style="padding:.55rem 1.6rem;background:#38b6ff;border:none;border-radius:6px;color:#05080f;font-weight:600;cursor:pointer">enter</button>
+<div id="sve" style="min-height:1em;font-size:.72rem;color:#ff8a8a"></div>
+</div>
+<script>
+(function(){var U="synapse",P="BrainWave-26",g=document.getElementById("svgate");if(sessionStorage.getItem("svok")==="1"){g.remove();return;}var ov=document.documentElement.style.overflow;document.documentElement.style.overflow="hidden";function go(){if(document.getElementById("svu").value.trim()===U&&document.getElementById("svp").value===P){sessionStorage.setItem("svok","1");document.documentElement.style.overflow=ov;g.remove();}else{document.getElementById("sve").textContent="incorrect - try again";}}document.getElementById("svb").onclick=go;["svu","svp"].forEach(function(id){document.getElementById(id).addEventListener("keydown",function(e){if(e.key==="Enter")go();});});document.getElementById("svu").focus();})();
+</script>
 
 <canvas id="matrix"></canvas>
 <canvas id="helix"></canvas>
