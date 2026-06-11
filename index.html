@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Synapse — is coming.</title>
+<link rel="icon" href="assets/favicon_32.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700&family=Inter:wght@700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script data-goatcounter="https://iamsynapseonline.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<style>
+  :root {
+    --blue: #00bfff;
+    --blue-light: #7dd3fc;
+    --blue-deep: #0a84ff;
+    --cyan: #38b6ff;
+    --green: rgba(80,220,120,1);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    background: #000000;
+    color: #fff;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow: hidden;
+    height: 100%;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.8) 100%);
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  #matrix { z-index: 1; opacity: 0.05; transition: opacity 0.8s ease; }
+  body.active #matrix { opacity: 0.15; }
+  #helix { z-index: 0; opacity: 0.03; transition: opacity 0.8s ease; }
+  body.active #helix { opacity: 0.08; }
+
+  .toggle { position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; }
+  .toggle button {
+    background: rgba(0,0,0,0.6);
+    border: 1px solid rgba(125,211,252,0.25);
+    color: var(--blue-light);
+    padding: 0.5rem 1.1rem;
+    border-radius: 999px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: lowercase;
+    cursor: pointer;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: all 0.3s cubic-bezier(0.2,0.8,0.2,1);
+    box-shadow: inset 0 0 0 1px rgba(0,191,255,0.05);
+  }
+  .toggle button:hover {
+    border-color: rgba(125,211,252,0.5);
+    background: rgba(10,20,30,0.7);
+    box-shadow: 0 0 20px rgba(0,191,255,0.15), inset 0 0 0 1px rgba(0,191,255,0.2);
+  }
+  .toggle button.active {
+    background: rgba(0,191,255,0.12);
+    border-color: var(--blue-light);
+    color: #e6f7ff;
+    box-shadow: 0 0 25px rgba(0,191,255,0.4), 0 0 50px rgba(0,191,255,0.2), inset 0 0 15px rgba(125,211,252,0.15);
+    text-shadow: 0 0 8px rgba(125,211,252,0.8);
+  }
+
+  .hero-section {
+    position: relative;
+    z-index: 10;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 3rem 1.5rem 1rem;
+    user-select: none;
+  }
+
+  .brain-wrap {
+    position: relative;
+    width: min(88vw, 620px);
+    height: 68vh;
+    max-height: 680px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .brain-wrap::after {
+    content: '';
+    position: absolute;
+    bottom: -5%;
+    left: 0;
+    right: 0;
+    height: 18%;
+    background: linear-gradient(to bottom, rgba(0,0,0,0) 0%, #000 80%, #000 100%);
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  #brain {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%) translateY(-4%);
+    height: 82vh;
+    max-height: 860px;
+    width: auto;
+    max-width: 92vw;
+    object-fit: contain;
+    object-position: top center;
+    -webkit-mask-image: radial-gradient(ellipse 95% 95% at center 50%, black 80%, transparent 99%);
+    mask-image: radial-gradient(ellipse 95% 95% at center 50%, black 80%, transparent 99%);
+    image-rendering: -webkit-optimize-contrast;
+    animation: breathe 4.5s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  @keyframes breathe {
+    0%, 100% {
+      transform: translateX(-50%) translateY(-4%) scale(1);
+      filter: brightness(1);
+    }
+    50% {
+      transform: translateX(-50%) translateY(-4%) scale(1.03);
+      filter: brightness(1.08);
+    }
+  }
+
+  body.active #brain {
+    animation-duration: 2.2s;
+    filter: brightness(1.15);
+  }
+
+  .brain-glow {
+    position: absolute;
+    top: 48%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 75%;
+    height: 75%;
+    background: radial-gradient(circle, rgba(0,191,255,0.22) 0%, rgba(0,191,255,0.08) 40%, transparent 70%);
+    filter: blur(35px);
+    animation: pulse 4.5s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.6; transform: translate(-50%, -50%) scale(0.94); }
+    50% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+  }
+
+  body.active .brain-glow {
+    background: radial-gradient(circle, rgba(0,191,255,0.35) 0%, rgba(125,211,252,0.15) 40%, transparent 70%);
+    filter: blur(40px);
+  }
+
+  .neurons { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: visible; }
+  .neuron {
+    position: absolute;
+    width: 3px; height: 3px;
+    background: var(--blue-light);
+    border-radius: 50%;
+    box-shadow: 0 0 6px var(--blue), 0 0 12px var(--blue), 0 0 20px rgba(0,191,255,0.6);
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  body.active .neuron {
+    width: 4px; height: 4px;
+    box-shadow: 0 0 8px var(--blue), 0 0 16px var(--blue), 0 0 28px rgba(0,191,255,0.8);
+  }
+
+  /* ── LOTR verse + CTA (directly beneath brain, same viewport) ── */
+  .ring-section {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 2rem 2rem;
+  }
+
+  #dots-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+  }
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green), 0 0 16px rgba(80,220,120,0.35);
+    opacity: 0.12;
+    flex-shrink: 0;
+  }
+
+  #verse-wrap {
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(680px, 90vw);
+    height: 70px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 2;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 20%, black 80%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, black 20%, black 80%, transparent 100%);
+  }
+  .verse-line {
+    position: absolute;
+    font-family: 'Exo 2', sans-serif;
+    font-size: clamp(0.95rem, 2.3vw, 1.25rem);
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    text-align: center;
+    width: 100%;
+    opacity: 0;
+    white-space: nowrap;
+  }
+
+  #cta {
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    opacity: 0;
+    z-index: 3;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  @keyframes cta-breathe {
+    0%, 100% { box-shadow: 0 0 20px rgba(56,182,255,0.35), 0 0 60px rgba(56,182,255,0.15); }
+    50% { box-shadow: 0 0 45px rgba(56,182,255,0.65), 0 0 100px rgba(56,182,255,0.3), 0 0 180px rgba(56,182,255,0.1); }
+  }
+  #cta a {
+    display: inline-flex;
+    align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(0.78rem, 1.8vw, 0.92rem);
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #05080f;
+    background: var(--cyan);
+    text-decoration: none;
+    padding: 0.9rem 2.6rem;
+    border-radius: 8px;
+    box-shadow: 0 0 20px rgba(56,182,255,0.35), 0 0 60px rgba(56,182,255,0.15);
+    animation: cta-breathe 2.8s ease-in-out infinite;
+    transition: transform 0.15s, background 0.2s;
+  }
+  #skip-link {
+    position: absolute;
+    left: 50%; top: calc(50% + 38px);
+    transform: translate(-50%, 0);
+    z-index: 4;
+    white-space: nowrap;
+  }
+  #skip-link a {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.18em;
+    text-transform: lowercase;
+    color: rgba(255,255,255,0.22);
+    text-decoration: none;
+    transition: color 0.25s;
+  }
+  #skip-link a:hover { color: rgba(255,255,255,0.55); }
+  #cta a:hover {
+    background: #5dc8ff;
+    animation: none;
+    box-shadow: 0 0 50px rgba(56,182,255,0.7), 0 0 110px rgba(56,182,255,0.35);
+    transform: translateY(-2px);
+  }
+
+  .widget-zone {
+    position: relative;
+    width: 100%;
+    height: 180px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: default;
+  }
+
+  footer {
+    position: relative;
+    z-index: 20;
+    padding: 2rem;
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    color: #5a5f66;
+    opacity: 0.6;
+  }
+
+  @media (max-width: 640px) {
+    .toggle { top: 1rem; right: 1rem; }
+    .toggle button { padding: 0.45rem 0.9rem; font-size: 0.68rem; }
+    .brain-wrap { height: 60vh; width: 88vw; }
+    #brain { height: 52vh; transform: translateX(-50%) translateY(-2%); }
+    @keyframes breathe {
+      0%, 100% { transform: translateX(-50%) translateY(-2%) scale(1); }
+      50% { transform: translateX(-50%) translateY(-2%) scale(1.03); }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #brain, .brain-glow { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+<canvas id="helix"></canvas>
+
+<section class="hero-section">
+  <div class="brain-wrap">
+    <div class="brain-glow"></div>
+    <img id="brain" src="assets/synapse_hero_solid.png" alt="Synapse" draggable="false">
+    <div class="neurons" id="neurons"></div>
+  </div>
+
+  <div class="ring-section" id="ringSection">
+    <div class="widget-zone" id="widgetZone">
+    <div id="dots-row">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+
+    <div id="verse-wrap">
+      <div class="verse-line" id="v1">One AI to rule them all.</div>
+      <div class="verse-line" id="v2">One AI to find them.</div>
+      <div class="verse-line" id="v3">One AI to bring them all...</div>
+      <div class="verse-line" id="v4">And in the ether bind them.</div>
+    </div>
+
+    <div id="cta">
+      <a href="product.html">TELL ME MORE</a>
+    </div>
+    <div id="skip-link"><a href="product.html">skip</a></div>
+  </div>
+  </div>
+</section>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+/* ── Brain hero: matrix + helix + neurons + parallax ── */
+(() => {
+  const matrix = document.getElementById('matrix');
+  const mCtx = matrix.getContext('2d');
+  const helix = document.getElementById('helix');
+  const hCtx = helix.getContext('2d');
+  const neuronsContainer = document.getElementById('neurons');
+
+  let isActive = false;
+  let width = window.innerWidth;
+  let height = window.innerHeight;
+  let columns, drops;
+  const chars = '01 01 0 1 2 3 4 5 6 7 8 9 A B C D E F'.split(' ');
+
+  function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    matrix.width = width; matrix.height = height;
+    helix.width = width; helix.height = height;
+    columns = Math.floor(width / 18);
+    drops = Array(columns).fill(0).map(() => Math.random() * -100);
+  }
+
+  function drawMatrix() {
+    mCtx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+    mCtx.fillRect(0, 0, width, height);
+    mCtx.fillStyle = '#0a84ff';
+    mCtx.font = '14px "JetBrains Mono", monospace';
+    mCtx.shadowColor = 'rgba(10,132,255,0.5)';
+    mCtx.shadowBlur = isActive ? 8 : 4;
+    for (let i = 0; i < drops.length; i++) {
+      const char = chars[Math.floor(Math.random() * chars.length)];
+      const x = i * 18;
+      const y = drops[i] * 18;
+      mCtx.globalAlpha = Math.random() * 0.5 + 0.3;
+      mCtx.fillText(char, x, y);
+      if (y > height && Math.random() > 0.975) drops[i] = 0;
+      drops[i] += 0.12 + Math.random() * 0.25 + (isActive ? 0.15 : 0);
+    }
+    mCtx.globalAlpha = 1; mCtx.shadowBlur = 0;
+    requestAnimationFrame(drawMatrix);
+  }
+
+  function drawHelix(t) {
+    hCtx.clearRect(0, 0, width, height);
+    const strands = 3;
+    for (let s = 0; s < strands; s++) {
+      const baseY = height * (0.18 + s * 0.28);
+      const amplitude = 12 + s * 3;
+      const speed = 0.015 + s * 0.005;
+      const offset = t * speed;
+      hCtx.beginPath();
+      hCtx.strokeStyle = `rgba(125, 211, 252, ${isActive ? 0.18 : 0.12})`;
+      hCtx.lineWidth = 1;
+      for (let x = -20; x < width + 20; x += 2) {
+        const y = baseY + Math.sin((x * 0.015) + offset + s) * amplitude;
+        if (x === -20) hCtx.moveTo(x, y); else hCtx.lineTo(x, y);
+      }
+      hCtx.stroke();
+      hCtx.beginPath();
+      hCtx.strokeStyle = `rgba(0, 191, 255, ${isActive ? 0.15 : 0.09})`;
+      for (let x = -20; x < width + 20; x += 2) {
+        const y = baseY + Math.sin((x * 0.015) + offset + s + Math.PI) * amplitude;
+        if (x === -20) hCtx.moveTo(x, y); else hCtx.lineTo(x, y);
+      }
+      hCtx.stroke();
+      hCtx.strokeStyle = `rgba(10, 132, 255, ${isActive ? 0.08 : 0.04})`;
+      hCtx.lineWidth = 0.5;
+      for (let x = 0; x < width; x += 45) {
+        const xPos = x - (offset * 20) % 45;
+        const y1 = baseY + Math.sin((xPos * 0.015) + offset + s) * amplitude;
+        const y2 = baseY + Math.sin((xPos * 0.015) + offset + s + Math.PI) * amplitude;
+        hCtx.beginPath();
+        hCtx.moveTo(xPos, y1);
+        hCtx.lineTo(xPos, y2);
+        hCtx.stroke();
+      }
+    }
+    requestAnimationFrame(drawHelix);
+  }
+
+  function spawnNeuron() {
+    const rect = neuronsContainer.getBoundingClientRect();
+    if (rect.width === 0) return;
+    const el = document.createElement('div');
+    el.className = 'neuron';
+    neuronsContainer.appendChild(el);
+    const startX = rect.width * (0.28 + Math.random() * 0.44);
+    const startY = rect.height * (0.68 + Math.random() * 0.22);
+    const midX = startX + (Math.random() - 0.5) * 80;
+    const midY = rect.height * (0.4 + Math.random() * 0.2);
+    const endX = startX + (Math.random() - 0.5) * 140;
+    const endY = rect.height * (0.12 + Math.random() * 0.28);
+    const duration = isActive ? 1400 + Math.random() * 800 : 2200 + Math.random() * 1200;
+    const keyframes = [
+      { transform: `translate(${startX}px, ${startY}px) scale(0)`, opacity: 0 },
+      { transform: `translate(${startX}px, ${startY}px) scale(1)`, opacity: 1, offset: 0.08 },
+      { transform: `translate(${midX}px, ${midY}px) scale(1)`, opacity: 0.9, offset: 0.5 },
+      { transform: `translate(${endX}px, ${endY}px) scale(0.2)`, opacity: 0 }
+    ];
+    const anim = el.animate(keyframes, { duration, easing: 'cubic-bezier(0.25, 0.1, 0.25, 1)' });
+    anim.onfinish = () => el.remove();
+  }
+
+  let neuronInterval;
+  function updateNeurons() {
+    clearInterval(neuronInterval);
+    const rate = isActive ? 160 : 750;
+    neuronInterval = setInterval(() => {
+      spawnNeuron();
+      if (isActive && Math.random() > 0.6) setTimeout(spawnNeuron, 80 + Math.random() * 120);
+    }, rate);
+  }
+
+  function burst() {
+    for (let i = 0; i < 6; i++) setTimeout(spawnNeuron, i * 200);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  drawMatrix();
+  drawHelix(0);
+  updateNeurons();
+  setTimeout(burst, 800);
+
+  let mouseX = 0, mouseY = 0, targetX = 0, targetY = 0;
+  window.addEventListener('mousemove', (e) => {
+    targetX = (e.clientX / width - 0.5) * 2;
+    targetY = (e.clientY / height - 0.5) * 2;
+  });
+  function parallax() {
+    mouseX += (targetX - mouseX) * 0.03;
+    mouseY += (targetY - mouseY) * 0.03;
+    const brain = document.getElementById('brain');
+    if (brain && !isActive) {
+      const tx = mouseX * 3;
+      const ty = mouseY * 2;
+      brain.style.transform = `translateX(calc(-50% + ${tx}px)) translateY(calc(-4% + ${ty}px)) scale(1)`;
+    }
+    requestAnimationFrame(parallax);
+  }
+  parallax();
+})();
+
+/* ── LOTR verse + CTA (beneath, proximity-triggered) ── */
+(() => {
+  const zone = document.getElementById('widgetZone');
+  const dots = Array.from(document.querySelectorAll('.dot'));
+  const verses = ['v1','v2','v3','v4'].map(id => document.getElementById(id));
+  const cta = document.getElementById('cta');
+
+  const CYAN = 'rgba(56,182,255,1)';
+  const CYAN_GLOW = '0 0 8px rgba(56,182,255,0.9), 0 0 20px rgba(56,182,255,0.5), 0 0 40px rgba(56,182,255,0.25)';
+  const WHITE = 'rgb(255,255,255)';
+  const NEON_LOW = '0 0 4px #fff, 0 0 12px rgba(56,182,255,0.8), 0 0 30px rgba(56,182,255,0.5), 0 0 60px rgba(56,182,255,0.2)';
+  const NEON_MID = '0 0 4px #fff, 0 0 4px #fff, 0 0 15px #fff, 0 0 30px #fff, 0 0 60px rgba(180,220,255,0.8), 0 0 120px rgba(56,182,255,0.4)';
+  const NEON_PEAK = '0 0 4px #fff, 0 0 4px #fff, 0 0 4px #fff, 0 0 20px #fff, 0 0 20px #fff, 0 0 50px #fff, 0 0 100px rgba(200,230,255,0.9), 0 0 200px rgba(180,215,255,0.6), 0 0 400px rgba(56,182,255,0.25)';
+
+  const RISE = 55;
+  const RISE4 = 85;
+
+  let dotsLoop = null;
+  let verseRunning = false;
+  let ctaVisible = false;
+  let armed = false;
+
+  function startDots() {
+    if (dotsLoop) return;
+    gsap.set(dots, { opacity: 0.12 });
+    dotsLoop = gsap.timeline({ repeat: -1, repeatDelay: 0.5 });
+    dots.forEach((dot, i) => {
+      const o = i * 0.2;
+      dotsLoop
+        .to(dot, { opacity: 1, duration: 0.22, ease: 'power2.out' }, o)
+        .to(dot, { opacity: 0.12, duration: 0.42, ease: 'power2.in' }, o + 0.22);
+    });
+  }
+  function killDots() {
+    if (!dotsLoop) return;
+    dotsLoop.kill();
+    dotsLoop = null;
+    gsap.to(dots, { opacity: 0, duration: 0.5, ease: 'power2.out' });
+  }
+  function runVerse() {
+    if (verseRunning) return;
+    verseRunning = true;
+    killDots();
+    gsap.set(verses, { y: RISE, opacity: 0, color: CYAN, textShadow: CYAN_GLOW });
+    gsap.set(verses[3], { y: RISE4, opacity: 0, color: CYAN, textShadow: 'none' });
+    gsap.set(cta, { opacity: 0, pointerEvents: 'none' });
+    ctaVisible = false;
+    const tl = gsap.timeline();
+    [verses[0], verses[1], verses[2]].forEach((line, i) => {
+      const s = i * 2.6;
+      tl
+        .to(line, { y: 0, opacity: 1, duration: 1.5, ease: 'power2.out' }, s)
+        .to(line, { duration: 0.8 }, s + 1.5)
+        .to(line, { y: -RISE, opacity: 0, duration: 1.1, ease: 'power2.in' }, s + 2.3);
+    });
+    const s4 = 3 * 2.6 + 0.67;
+    gsap.set(verses[3], { y: RISE4, opacity: 0, color: CYAN, textShadow: CYAN_GLOW });
+    tl
+      .to(verses[3], { y: 0, opacity: 1, duration: 3.8, ease: 'power2.out' }, s4)
+      .to(verses[3], { textShadow: NEON_LOW, duration: 0.8, ease: 'none' }, s4)
+      .to(verses[3], { color: WHITE, textShadow: NEON_MID, duration: 2.4, ease: 'power2.in' }, s4 + 0.3)
+      .to(verses[3], { textShadow: NEON_PEAK, duration: 2.0, ease: 'power2.inOut' }, s4 + 3.2)
+      .to(verses[3], { duration: 0.8 }, s4 + 5.2)
+      .to(verses[3], {
+        opacity: 0,
+        duration: 1.6,
+        ease: 'power1.inOut',
+        onComplete: () => {
+          gsap.set(cta, { opacity: 0 });
+          ctaVisible = true;
+          cta.style.pointerEvents = 'all';
+          gsap.to(cta, {
+            opacity: 1, duration: 1.4, ease: 'power2.out',
+            onComplete: () => gsap.delayedCall(6, resetCycle)
+          });
+        }
+      }, s4 + 6.0);
+  }
+  function resetCycle() {
+    gsap.to(cta, {
+      opacity: 0, duration: 0.8, ease: 'power2.in',
+      onComplete: () => {
+        gsap.set(verses[3], { color: CYAN, textShadow: 'none', opacity: 0, y: RISE4 });
+        gsap.set(cta, { opacity: 0 });
+        cta.style.pointerEvents = 'none';
+        ctaVisible = false;
+        verseRunning = false;
+        startDots();
+      }
+    });
+  }
+
+  // Verse zone is in-viewport from page load — start dots immediately
+  setTimeout(startDots, 600);
+
+  zone.addEventListener('mousemove', (e) => {
+    if (verseRunning || ctaVisible) return;
+    const r = zone.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    if (Math.sqrt(Math.pow(e.clientX-cx,2) + Math.pow(e.clientY-cy,2)) < 160) {
+      runVerse();
+    }
+  });
+})();
+</script>
+</body>
+</html>

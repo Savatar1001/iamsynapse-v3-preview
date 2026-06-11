@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Compare — A vs B</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;background:#000;color:#e8f4ff;font-family:'JetBrains Mono',monospace;overflow:hidden}
+  .wrap{display:flex;height:100vh;width:100vw}
+  .pane{flex:1;display:flex;flex-direction:column;border-right:1px solid #38b6ff33;min-width:0}
+  .pane:last-child{border-right:0}
+  .pane h2{
+    color:#38b6ff;font-size:0.72rem;letter-spacing:0.22em;text-transform:uppercase;
+    padding:0.7rem 1.1rem;background:#05080f;border-bottom:1px solid #38b6ff33;
+    display:flex;justify-content:space-between;align-items:center;gap:0.8rem;
+  }
+  .pane h2 a{color:#7aaccc;font-size:0.68rem;text-decoration:none;letter-spacing:0.12em}
+  .pane h2 a:hover{color:#38b6ff}
+  iframe{flex:1;border:0;width:100%;background:#05080f}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="pane">
+    <h2><span>A · brain + wordmark</span><a href="product-A-brain.html" target="_blank">open ↗</a></h2>
+    <iframe src="product-A-brain.html"></iframe>
+  </div>
+  <div class="pane">
+    <h2><span>B · wordmark only</span><a href="product-B-wordmark.html" target="_blank">open ↗</a></h2>
+    <iframe src="product-B-wordmark.html"></iframe>
+  </div>
+</div>
+</body>
+</html>

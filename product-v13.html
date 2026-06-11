@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Synapse — Something new is being built here.</title>
+<link rel="icon" href="assets/favicon_32.png" type="image/png">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root{
+    --bg:#05080f;--navy:#070d1a;--surface:#0b1221;
+    --border:rgba(56,182,255,0.12);--border-bright:rgba(56,182,255,0.35);
+    --cyan:#38b6ff;--text:#e8f4ff;--muted:#bcd8ec
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:'Exo 2',sans-serif;font-weight:300;line-height:1.7;min-height:100vh;overflow-x:hidden}
+
+  /* ─── 10. Hero banner — FIXED, full opacity at start, dims on cue ─── */
+  .hero-bg{
+    position:fixed;inset:0;z-index:0;
+    background:url('assets/hero_banner.jpg') center center / cover no-repeat;
+    opacity:1;
+    transition:opacity 2.4s ease;
+    will-change:opacity;
+  }
+  .hero-bg.dimmed{opacity:0.30}
+  .hero-bg::after{
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(180deg,rgba(5,8,15,0.10) 0%,rgba(5,8,15,0.55) 55%,rgba(5,8,15,0.92) 100%);
+    pointer-events:none;
+    opacity:0;
+    transition:opacity 2.4s ease;
+  }
+  .hero-bg.dimmed::after{opacity:1}
+
+  /* ─── 2,3,9. Persistent Synapse brand at top — wordmark left, brain right (same height), pill below ─── */
+  .brand-top{
+    position:fixed;top:0;left:0;right:0;z-index:50;
+    display:flex;flex-direction:column;align-items:center;
+    padding:6px 0 0;
+    background:transparent;
+    pointer-events:none;
+  }
+  .brand-row{
+    display:flex;flex-direction:row;align-items:center;justify-content:center;
+  }
+  .brand-wordmark-wrap{
+    position:relative;display:inline-block;
+  }
+  .brand-wordmark{
+    height:clamp(44px, 5vh, 70px);
+    width:auto;display:block;
+    pointer-events:auto;
+    image-rendering:-webkit-optimize-contrast;
+  }
+  .brand-brain{
+    height:clamp(44px, 5vh, 70px);
+    width:auto;display:block;
+    position:absolute;left:100%;top:50%;transform:translateY(-50%);
+    margin-left:0.5rem;
+    pointer-events:auto;
+    image-rendering:-webkit-optimize-contrast;
+  }
+  .brand-moniker{
+    font-family:'JetBrains Mono',monospace;font-size:clamp(0.62rem,0.85vw,0.82rem);letter-spacing:0.22em;
+    color:var(--cyan);border:1px solid rgba(56,182,255,0.55);
+    padding:0.32rem 1.1rem;border-radius:100px;
+    background:rgba(5,8,15,0.92);text-transform:uppercase;
+    text-shadow:0 0 10px rgba(56,182,255,0.55);
+    pointer-events:auto;
+    position:relative;z-index:2;
+  }
+
+  /* ─── 6,8. Hero headline overlay — opacity 0 at start, crossfades in WITH hero dim ─── */
+  /* Lives in first viewport only; fades out when user scrolls past it; snaps back fast on scroll-up */
+  .hero-overlay{
+    position:fixed;left:0;right:0;top:38vh;bottom:0;z-index:5;
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+    padding:0 2rem;pointer-events:none;
+    opacity:0;
+    transition:opacity 0.5s ease;
+  }
+  .hero-overlay.revealed{opacity:1;transition:opacity 1.6s ease}
+  .hero-overlay.scrolled{opacity:0;transition:opacity 0.5s ease}
+
+  /* After headline dismissed, brain+diamond sits right under the header. z-index: below main so text scrolls over it */
+  .scroll-back-art{
+    position:fixed;left:0;right:0;top:80px;bottom:0;z-index:1;
+    display:flex;justify-content:center;align-items:flex-start;
+    pointer-events:none;
+    opacity:0;
+    transition:opacity 1.4s ease;
+  }
+  .scroll-back-art img{
+    height:clamp(400px, 75vh, 1040px);
+    width:auto;
+  }
+  .scroll-back-art.visible{opacity:0.95}
+  .hero-overlay h1{
+    font-size:clamp(2.2rem,5vw,4rem);font-weight:600;line-height:1.12;letter-spacing:-0.015em;
+    color:#fff;text-align:center;
+    text-shadow:0 4px 30px rgba(0,0,0,0.85);
+  }
+  .hero-overlay h1 .glow{color:var(--cyan);text-shadow:0 0 38px rgba(56,182,255,0.55),0 4px 30px rgba(0,0,0,0.85)}
+  .hero-overlay .hero-sub{
+    font-size:clamp(0.62rem,0.85vw,0.82rem);color:#dde9f5;text-align:center;
+    margin-top:1.2rem;letter-spacing:0.02em;font-weight:300;
+    text-shadow:0 2px 18px rgba(0,0,0,0.85);
+  }
+
+  /* ─── Scrollable content layer — mask clips text at the brand-top boundary so it disappears (hero stays visible) ─── */
+  main{
+    position:relative;z-index:2;max-width:900px;margin:0 auto;padding:0 2rem;
+    --header-clip:215px;
+  }
+  /* JS will keep the mask anchored at viewport Y = --header-clip via a CSS variable updated on scroll */
+
+  /* Spacer keeps narrative below first viewport so initial state is hero+brand+headline only */
+  .scroll-spacer{height:100vh;pointer-events:none}
+
+  .opening{padding:clamp(40px,5vh,60px) 0 1rem;opacity:0;transform:translateY(20px);transition:opacity 1.4s ease,transform 1.4s ease}
+  .opening.in{opacity:1;transform:translateY(0)}
+
+  .opening h1{font-size:clamp(1.2rem,2.3vw,1.85rem);font-weight:600;line-height:1.15;letter-spacing:-0.015em;margin-bottom:0.6rem;color:var(--text);text-align:center}
+  .opening h1 .glow{color:var(--cyan);text-shadow:0 0 35px rgba(56,182,255,0.4),0 0 70px rgba(56,182,255,0.15)}
+  .opening > .hero-sub{font-size:clamp(0.62rem,0.85vw,0.82rem);color:var(--muted);text-align:center;margin-bottom:3rem;letter-spacing:0.02em;font-weight:300;border-left:none;padding-left:0}
+
+  .opening p{font-size:clamp(0.62rem,0.85vw,0.82rem);color:var(--text);line-height:1.7;font-weight:300;margin-bottom:0.9rem;letter-spacing:0.005em;position:relative}
+  .opening p:last-child{margin-bottom:0}
+
+  /* drop cap removed — abnormal-looking large coloured first letter */
+  /* Subtle accent rule beside body paragraphs */
+  .opening p:not(.lift):not(.close):not(.hero-sub):not(.lead){
+    padding-left:1.4rem;
+    border-left:1px solid rgba(56,182,255,0.18);
+  }
+
+  .opening p.lift{
+    font-size:clamp(0.95rem,1.4vw,1.25rem);font-weight:400;line-height:1.5;
+    color:#fff;text-align:center;padding:1.4rem 0;margin:1.2rem 0;
+    border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+  }
+
+  /* Decorative brain+diamond accent between narrative and architecture */
+  .accent-totem{
+    display:block;
+    margin:3rem auto 1rem;
+    width:clamp(220px,28vw,420px);
+    height:auto;
+    -webkit-mask-image:radial-gradient(ellipse 75% 80% at center 45%, black 55%, transparent 95%);
+    mask-image:radial-gradient(ellipse 75% 80% at center 45%, black 55%, transparent 95%);
+    opacity:0.92;
+    image-rendering:-webkit-optimize-contrast;
+  }
+  .opening p.lift .glow{color:var(--cyan);text-shadow:0 0 30px rgba(56,182,255,0.45)}
+
+  .opening p.close{
+    font-family:'JetBrains Mono',monospace;
+    font-size:clamp(0.7rem,0.9vw,0.85rem);letter-spacing:0.08em;
+    color:var(--cyan);text-align:center;font-weight:400;
+    margin-top:1.4rem;text-shadow:0 0 28px rgba(56,182,255,0.35);
+  }
+
+  /* ─── 12. Tight section gaps ─── */
+  .arch,.indev{
+    padding:1.6rem 2.5rem 1.8rem;border-top:1px solid var(--border);margin-top:0.4rem;
+  }
+  .section-label{font-family:'JetBrains Mono',monospace;font-size:0.72rem;letter-spacing:0.25em;color:var(--cyan);text-transform:uppercase;margin-bottom:1.4rem;display:flex;align-items:center;gap:1rem}
+  .section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+  h2{font-size:clamp(0.95rem,1.5vw,1.25rem);font-weight:700;line-height:1.2;letter-spacing:-0.01em;color:var(--text);margin-bottom:1.8rem}
+  h2 .glow{color:var(--cyan);text-shadow:0 0 28px rgba(56,182,255,0.35)}
+
+  .pillars{display:grid;grid-template-columns:repeat(2,1fr);gap:1.4rem}
+  .pillar{padding:1.2rem 0;position:relative;overflow:hidden}
+  .pillar::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:var(--cyan);transform:scaleX(0);transition:transform 0.3s ease}
+  .pillar:hover{background:var(--surface)}
+  .pillar:hover::after{transform:scaleX(1)}
+  .pillar-num{font-family:'JetBrains Mono',monospace;font-size:0.68rem;letter-spacing:0.2em;color:var(--cyan);opacity:0.65;display:block;margin-bottom:0.6rem}
+  .pillar h3{font-size:1.05rem;font-weight:600;color:var(--text);margin-bottom:0.6rem;line-height:1.35}
+  .pillar p{font-size:0.95rem;color:var(--muted);line-height:1.7;font-weight:300}
+
+  .stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;margin-top:1.4rem}
+  .stat-cell{padding:0.8rem 1rem;text-align:center}
+  .stat-num{font-size:clamp(1.05rem,1.7vw,1.4rem);font-weight:700;color:var(--cyan);text-shadow:0 0 24px rgba(56,182,255,0.35);display:block;line-height:1;margin-bottom:0.45rem}
+  .stat-label{font-family:'JetBrains Mono',monospace;font-size:0.66rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--muted)}
+
+  .product-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.9rem 2.1rem;margin-top:1.4rem;transition:border-color 0.25s}
+  .product-card:hover{border-color:var(--border-bright)}
+  .product-eyebrow{font-family:'JetBrains Mono',monospace;font-size:0.68rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--cyan);display:block;margin-bottom:0.75rem;opacity:0.8}
+  .product-name{font-size:clamp(1rem,1.6vw,1.35rem);font-weight:700;color:var(--text);letter-spacing:-0.01em;margin-bottom:0.65rem}
+  .product-desc{font-size:1rem;color:var(--muted);line-height:1.75;font-weight:300;margin-bottom:1.5rem}
+  .btn-primary{display:inline-flex;align-items:center;gap:0.5rem;background:var(--cyan);color:#05080f;font-family:'Exo 2',sans-serif;font-size:1rem;font-weight:700;letter-spacing:0.04em;padding:0.85rem 1.9rem;border:none;cursor:pointer;text-decoration:none;border-radius:7px;transition:all 0.2s;box-shadow:0 0 28px rgba(56,182,255,0.22)}
+  .btn-primary:hover{background:#5dc8ff;box-shadow:0 0 38px rgba(56,182,255,0.38);transform:translateY(-1px)}
+
+  footer{padding:1.6rem 2rem;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);flex-wrap:wrap;gap:0.8rem;margin-top:1.4rem;background:rgba(5,8,15,0.85);backdrop-filter:blur(6px);border-radius:8px}
+  footer p,footer a{font-family:'JetBrains Mono',monospace;font-size:0.74rem;color:var(--muted);text-decoration:none;letter-spacing:0.04em}
+  footer a:hover{color:var(--cyan)}
+
+  @media(max-width:640px){
+    main{padding:0 1.25rem}
+    .arch,.indev{padding-left:1.4rem;padding-right:1.4rem}
+    .pillars{grid-template-columns:1fr}
+    .stat-row{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<div class="hero-bg" id="heroBg"></div>
+
+<header class="brand-top">
+  <div class="brand-row">
+    <div class="brand-wordmark-wrap">
+      <img class="brand-wordmark" src="assets/brand_wordmark.png" alt="Synapse">
+      <img class="brand-brain" src="assets/brand_brain.png" alt="">
+    </div>
+  </div>
+  <span class="brand-moniker">Intelligence · Orchestrated · Unconstrained</span>
+</header>
+
+<div class="hero-overlay" id="heroOverlay">
+  <h1>Some things are <span class="glow">connected.</span></h1>
+  <p class="hero-sub">Most people sense it. Almost no one can see it.</p>
+</div>
+
+<div class="scroll-back-art" id="scrollBackArt">
+  <img src="assets/brain_diamond.png" alt="">
+</div>
+
+<main>
+
+  <div class="scroll-spacer" id="scrollSpacer"></div>
+
+  <section class="opening" id="opening">
+    <h1>Some things are <span class="glow">connected.</span></h1>
+    <p class="hero-sub">Most people sense it. Almost no one can see it.</p>
+
+    <p class="lead">It started with a real problem — data that existed, research that existed, answers that existed — in completely separate places, never speaking to each other. The tools to connect them didn't exist. So we started building them.</p>
+
+    <p>Synapse is a coordination layer for human specialists and AI engines working together — continuously, transparently, at scale. Multiple domain-specific AI engines and recognised human experts, orchestrated in real time, with full persistent context across any problem domain.</p>
+
+    <p>Every reasoning chain visible. Every conclusion peer-reviewed by humans and AI alike. Fully immutable. Transcribed in plain language and open for inspection.</p>
+
+    <p>Not faster search. Interpreted, synthesised, prioritised intelligence — delivered with the exact framework required to prove or disprove it. The scientific method, at scale.</p>
+
+    <p class="lift">What emerges cannot be replicated by <span class="glow">following a process.</span></p>
+
+    <p>Connections that accidental discovery, forgotten manuscripts, defunded research, language barriers, and competing agendas conspired to keep apart — finally made apparent.</p>
+
+    <p class="close">Something new is being built here.</p>
+  </section>
+
+  <section class="arch">
+    <div class="section-label">Architecture</div>
+    <h2>Four <span class="glow">uncompromising</span> foundations.</h2>
+    <div class="pillars">
+      <div class="pillar"><span class="pillar-num">01 ——</span><h3>Persistent Context &amp; Real-Time Orchestration</h3><p>Full context of every conversation, decision, and discovery — routed adaptively as the problem evolves.</p></div>
+      <div class="pillar"><span class="pillar-num">02 ——</span><h3>Multi-AI Collective Intelligence</h3><p>Multiple domain-specific AI engines collaborating with recognised human experts. The collective sees what no single model can.</p></div>
+      <div class="pillar"><span class="pillar-num">03 ——</span><h3>Peer-Reviewed by Design</h3><p>Every hypothesis tested. Every conclusion challenged by humans and AI alike. The scientific method baked in — not bolted on.</p></div>
+      <div class="pillar"><span class="pillar-num">04 ——</span><h3>Drift Detection &amp; Hallucination Control</h3><p>Constantly evaluating proposals. Removing noise. Reverting to last known good. Identifying drift before it corrupts the work.</p></div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-cell"><span class="stat-num">Decades</span><span class="stat-label">research compressed</span></div>
+      <div class="stat-cell"><span class="stat-num">7+</span><span class="stat-label">AI engines parallel</span></div>
+      <div class="stat-cell"><span class="stat-num">Zero</span><span class="stat-label">black boxes</span></div>
+    </div>
+  </section>
+
+  <section class="indev">
+    <div class="section-label">In Development</div>
+    <h2>The first product under <span class="glow">the Synapse umbrella.</span></h2>
+    <div class="product-card">
+      <span class="product-eyebrow">ShadowStrike · In Development · Windows</span>
+      <div class="product-name">Proxy Hijack Detector &amp; Removal</div>
+      <p class="product-desc">A hidden local proxy intercepts your browser traffic — passwords, banking sessions, everything. Your antivirus can't see it. ShadowStrike can. Born from a real infection on a real machine. In active development under Synapse.</p>
+      <a href="shadowstrike.html" class="btn-primary">See what's coming →</a>
+    </div>
+  </section>
+
+  <footer>
+    <p>© 2026 Synapse · iamsynapse.online</p>
+    <a href="mailto:info@iamsynapse.online">info@iamsynapse.online</a>
+  </footer>
+
+</main>
+
+<script>
+  // 11. Force every reload to start at top
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  window.scrollTo(0, 0);
+  window.addEventListener('load', () => window.scrollTo(0, 0));
+  requestAnimationFrame(() => window.scrollTo(0, 0));
+
+  const heroBg = document.getElementById('heroBg');
+  const heroOverlay = document.getElementById('heroOverlay');
+  const opening = document.getElementById('opening');
+
+  // 7,8. 1s dwell with ONLY hero + brand visible → then SIMULTANEOUS crossfade:
+  //      hero dims AND headline+subhead reveal AND narrative becomes visible (below the fold)
+  setTimeout(() => {
+    heroBg.classList.add('dimmed');
+    heroOverlay.classList.add('revealed');
+    opening.classList.add('in');
+  }, 1000);
+
+  // One-way fade: once user scrolls past the headline, hide it permanently — replaced by brain+diamond art on scroll-back
+  const scrollBackArt = document.getElementById('scrollBackArt');
+  let overlayDismissed = false;
+
+  function dismissHeadline() {
+    if (overlayDismissed) return;
+    overlayDismissed = true;
+    heroOverlay.classList.add('scrolled');
+    setTimeout(() => { heroOverlay.style.display = 'none'; }, 600);
+  }
+
+  // Auto-reveal: 5s dwell on headline → fade brain+diamond in → auto-scroll text into view
+  setTimeout(() => {
+    if (overlayDismissed) return;
+    dismissHeadline();
+    scrollBackArt.style.opacity = '0.95';
+    setTimeout(() => {
+      window.scrollTo({ top: 140, behavior: 'smooth' });
+    }, 2000);
+  }, 6000);
+
+  window.addEventListener('scroll', () => {
+    if (!overlayDismissed && window.scrollY > 80) {
+      dismissHeadline();
+    }
+    // After headline dismissed, brain+diamond visible until narrative enters viewport — wider fade band so it feels gradual not snappy
+    if (overlayDismissed) {
+      const fadeStart = 50;    // start fading at this scrollY
+      const fadeEnd   = 250;   // fully gone by this scrollY — text reaches brain ~Y170, must be dim by then
+      const y = window.scrollY;
+      let op = 0;
+      if (y <= fadeStart) op = 0.95;
+      else if (y >= fadeEnd) op = 0;
+      else op = 0.95 * (1 - (y - fadeStart) / (fadeEnd - fadeStart));
+      scrollBackArt.style.opacity = op;
+    }
+  }, {passive:true});
+
+  // Viewport-fixed text clip: 40px soft fade zone at the brand-top boundary — text dissolves, not vanishes
+  const main = document.querySelector('main');
+  const HEADER_CLIP = 290; // px — viewport Y where text becomes fully visible (Sav: moved 2cm lower)
+  const FADE_BAND  = 40;   // px — height of the fade zone above HEADER_CLIP
+  const updateTextClip = () => {
+    const y = window.scrollY;
+    const bottom = y + HEADER_CLIP;
+    const top    = bottom - FADE_BAND;
+    const grad = `linear-gradient(to bottom, transparent 0, transparent ${top}px, black ${bottom}px, black 100%)`;
+    main.style.webkitMaskImage = grad;
+    main.style.maskImage         = grad;
+  };
+  updateTextClip();
+  window.addEventListener('scroll', updateTextClip, {passive:true});
+  window.addEventListener('resize', updateTextClip);
+</script>
+</body>
+</html>
