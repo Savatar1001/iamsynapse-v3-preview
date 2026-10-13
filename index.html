@@ -257,27 +257,56 @@
     white-space: nowrap;
     pointer-events: none;
   }
-  @keyframes cta-breathe {
-    0%, 100% { box-shadow: 0 0 20px rgba(56,182,255,0.35), 0 0 60px rgba(56,182,255,0.15); }
-    50% { box-shadow: 0 0 45px rgba(56,182,255,0.65), 0 0 100px rgba(56,182,255,0.3), 0 0 180px rgba(56,182,255,0.1); }
+  /* ── Locked CTA treatment (baked from 2026-06-15_20.38 POC, palette A) ── */
+  @keyframes cta-glow-rise {
+    0%   { box-shadow: 0 0 0 rgba(230,236,255,0), 0 0 0 rgba(230,236,255,0), 0 0 0 rgba(230,236,255,0); }
+    100% { box-shadow: 0 0 54px rgba(230,236,255,0.90), 0 0 135px rgba(230,236,255,0.65), 0 0 270px rgba(230,236,255,0.41); }
+  }
+  @keyframes cta-reveal {
+    0%   { color: #05080f; text-shadow: 0 0 0 rgba(0,0,0,0); }
+    100% { color: #bcc97e; text-shadow: 0 2px 8px rgba(0,0,0,1), 0 1px 3px rgba(0,0,0,1); }
+  }
+  @keyframes cta-ripple {
+    0%   { transform: scale(0.45); opacity: 0; }
+    20%  { opacity: 0.25; }
+    100% { transform: scale(2.5); opacity: 0; }
+  }
+  #cta .ripple {
+    position: absolute; inset: auto; top: 50%; left: 50%;
+    width: 360px; height: 150px; margin: -75px 0 0 -180px;
+    border-radius: 50%; filter: blur(11px);
+    opacity: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(ellipse, rgba(230,236,255,0.59) 0%, rgba(230,236,255,0.26) 42%, rgba(230,236,255,0) 72%);
   }
   #cta a {
     display: inline-flex;
     align-items: center;
+    position: relative;
+    z-index: 2;
     font-family: 'JetBrains Mono', monospace;
     font-size: clamp(0.78rem, 1.8vw, 0.92rem);
-    font-weight: 500;
+    font-weight: 700;
     letter-spacing: 0.2em;
     text-transform: uppercase;
     color: #05080f;
-    background: var(--cyan);
+    background: #4c00ff;
     text-decoration: none;
     padding: 0.9rem 2.6rem;
     border-radius: 8px;
-    box-shadow: 0 0 20px rgba(56,182,255,0.35), 0 0 60px rgba(56,182,255,0.15);
-    animation: cta-breathe 2.8s ease-in-out infinite;
-    transition: transform 0.15s, background 0.2s;
+    box-shadow: 0 0 0px rgba(0,0,0,0);
+    transition: filter 0.2s;
   }
+  /* Trigger: GSAP adds .cta-revealed to #cta the moment the button appears */
+  #cta.cta-revealed a {
+    animation: cta-glow-rise 3.2s ease-out forwards, cta-reveal 2.8s ease 0.6s forwards;
+  }
+  #cta.cta-revealed .ripple { animation: cta-ripple 2.6s linear 3.2s infinite; }
+  #cta.cta-revealed .ripple:nth-child(1){ animation-delay: 3.20s; }
+  #cta.cta-revealed .ripple:nth-child(2){ animation-delay: 2.77s; }
+  #cta.cta-revealed .ripple:nth-child(3){ animation-delay: 2.33s; }
+  #cta.cta-revealed .ripple:nth-child(4){ animation-delay: 1.90s; }
+  #cta.cta-revealed .ripple:nth-child(5){ animation-delay: 1.47s; }
+  #cta.cta-revealed .ripple:nth-child(6){ animation-delay: 1.03s; }
   #skip-link {
     position: absolute;
     left: 50%; top: calc(50% + 38px);
@@ -295,12 +324,7 @@
     transition: color 0.25s;
   }
   #skip-link a:hover { color: rgba(255,255,255,0.55); }
-  #cta a:hover {
-    background: #5dc8ff;
-    animation: none;
-    box-shadow: 0 0 50px rgba(56,182,255,0.7), 0 0 110px rgba(56,182,255,0.35);
-    transform: translateY(-2px);
-  }
+  #cta a:hover { filter: brightness(1.1); }
 
   .widget-zone {
     position: relative;
@@ -377,6 +401,7 @@
     </div>
 
     <div id="cta">
+      <span class="ripple"></span><span class="ripple"></span><span class="ripple"></span><span class="ripple"></span><span class="ripple"></span><span class="ripple"></span>
       <a href="product.html">TELL ME MORE</a>
     </div>
     <div id="skip-link"><a href="product.html">skip</a></div>
@@ -602,6 +627,7 @@
           gsap.set(cta, { opacity: 0 });
           ctaVisible = true;
           cta.style.pointerEvents = 'all';
+          cta.classList.add('cta-revealed');   // fire locked glow-rise + reveal + ripples
           gsap.to(cta, {
             opacity: 1, duration: 1.4, ease: 'power2.out',
             onComplete: () => gsap.delayedCall(6, resetCycle)
@@ -616,6 +642,7 @@
         gsap.set(verses[3], { color: CYAN, textShadow: 'none', opacity: 0, y: RISE4 });
         gsap.set(cta, { opacity: 0 });
         cta.style.pointerEvents = 'none';
+        cta.classList.remove('cta-revealed');   // re-arm locked CTA for next cycle
         ctaVisible = false;
         verseRunning = false;
         startDots();
